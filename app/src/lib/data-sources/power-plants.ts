@@ -253,7 +253,8 @@ export async function getCountryCapacitySummary(): Promise<
   const summary = new Map<string, { country: string; totalMW: number; count: number; flag: string }>();
 
   for (const plant of plants) {
-    const existing = summary.get(plant.countryCode) ?? {
+    const code = plant.countryCode ?? "GL";
+    const existing = summary.get(code) ?? {
       country: plant.country,
       totalMW: 0,
       count: 0,
@@ -261,7 +262,7 @@ export async function getCountryCapacitySummary(): Promise<
     };
     existing.totalMW += plant.capacityMW ?? 0;
     existing.count += 1;
-    summary.set(plant.countryCode, existing);
+    summary.set(code, existing);
   }
 
   return Array.from(summary.entries())

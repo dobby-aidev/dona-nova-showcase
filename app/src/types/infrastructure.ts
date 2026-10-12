@@ -12,7 +12,10 @@ export type InfraCategory =
   | "datacenter"  // Veri merkezleri, AI compute
   | "fiber"       // Fiber optik ağlar
   | "transport"   // Ulaşım: liman, havalimanı, demiryolu
-  | "telecom";    // Telekomünikasyon altyapısı
+  | "telecom"     // Telekomünikasyon altyapısı
+  | "elektrik"    // TR alias (facilities.json / HUD)
+  | "su"          // TR alias
+  | "ulasim";     // TR alias
 
 export type EnergySubtype =
   | "nuclear"
@@ -61,8 +64,13 @@ export interface DataSourceMeta {
   reliability: DataReliability;
   /** Verinin gerçek zamanlı mı, batch mi, tahminsel mi olduğu */
   updateFrequency: "realtime" | "hourly" | "daily" | "weekly" | "static" | "estimated";
+  /** Lisans */
+  license?: string;
+  /** Güvenilirlik skoru (0-100 veya string) */
+  reliabilityScore?: number;
   /** Kaynak URL */
   sourceUrl?: string;
+  [key: string]: unknown;
 }
 
 // ─── Ana Altyapı Varlığı ────────────────────────────────────────────────────
@@ -85,9 +93,11 @@ export interface InfrastructureAsset {
   lat: number;
   lng: number;
   country: string;
-  countryCode: string; // ISO 3166-1 alpha-2 (TR, US, DE...)
+  countryCode?: string; // ISO 3166-1 alpha-2 (TR, US, DE...)
   region?: string;
   city?: string;
+  coordinates?: string;
+  type?: string;
 
   // ── Kapasite & Metrikler ──
   /** MW, m³, Gbps gibi birimle birlikte string */
@@ -101,7 +111,7 @@ export interface InfrastructureAsset {
   owner?: string;
   operator?: string;
   investment?: string;
-  completionYear?: number;
+  completionYear?: number | string;
 
   // ── Görseller & UI ──
   flagEmoji?: string;
@@ -111,7 +121,7 @@ export interface InfrastructureAsset {
   liveMetrics?: LiveMetrics;
 
   // ── Veri Kaynağı ──
-  dataMeta: DataSourceMeta;
+  dataMeta?: DataSourceMeta;
 }
 
 // ─── Canlı/Gerçek Zamanlı Metrikler ────────────────────────────────────────

@@ -7,37 +7,24 @@ import {
   X, MapPin, Zap, Building2, Calendar, ExternalLink,
   Share2, Bookmark, Check, Activity, Network
 } from "lucide-react";
-import type { DataSourceMeta } from "@/types/infrastructure";
+import type { InfrastructureAsset, DataSourceMeta } from "@/types/infrastructure";
 import { useIsMobile } from "@/hooks/useIsMobile";
 
-interface Asset {
-  name: string;
-  type: string;
-  capacity: string;
-  country: string;
-  status: "operational" | "construction" | "offline";
-  owner: string;
-  flagEmoji: string;
-  coordinates?: string;
-  lat?: number;
-  lng?: number;
-  completionYear?: string;
-  investment?: string;
-  description?: string;
-  tags?: string[];
-  dataMeta?: DataSourceMeta;
-}
+export type Asset = InfrastructureAsset;
 
 interface AssetDetailPanelProps {
-  asset: Asset | null;
+  asset: InfrastructureAsset | null;
   onClose: () => void;
   lang?: "tr" | "en";
 }
 
-const STATUS_STYLE = {
-  operational:  { labelTr: "Aktif Üretimde",            labelEn: "Operational",          bg: "rgba(16,185,129,0.12)",  color: "#34d399", dot: "#34d399" },
-  construction: { labelTr: "İnşaat / Test Aşamasında", labelEn: "Under Construction",   bg: "rgba(212,175,55,0.12)",  color: "#f5d77f", dot: "#d4af37" },
-  offline:      { labelTr: "Bakımda / Pasif",           labelEn: "Maintenance / Offline", bg: "rgba(239,68,68,0.12)",  color: "#f87171", dot: "#ef4444" },
+const STATUS_STYLE: Record<string, { labelTr: string; labelEn: string; bg: string; color: string; dot: string }> = {
+  operational:    { labelTr: "Aktif Üretimde",            labelEn: "Operational",          bg: "rgba(16,185,129,0.12)",  color: "#34d399", dot: "#34d399" },
+  construction:   { labelTr: "İnşaat / Test Aşamasında", labelEn: "Under Construction",   bg: "rgba(212,175,55,0.12)",  color: "#f5d77f", dot: "#d4af37" },
+  offline:        { labelTr: "Bakımda / Pasif",           labelEn: "Maintenance / Offline", bg: "rgba(239,68,68,0.12)",  color: "#f87171", dot: "#ef4444" },
+  maintenance:    { labelTr: "Bakımda",                   labelEn: "Maintenance",          bg: "rgba(239,68,68,0.12)",  color: "#f87171", dot: "#ef4444" },
+  planned:        { labelTr: "Planlama Aşamasında",      labelEn: "Planned",              bg: "rgba(212,175,55,0.12)",  color: "#f5d77f", dot: "#d4af37" },
+  decommissioned: { labelTr: "Devre Dışı",                labelEn: "Decommissioned",       bg: "rgba(156,163,175,0.12)", color: "#9ca3af", dot: "#9ca3af" },
 };
 
 function MetricRow({
@@ -468,7 +455,7 @@ export function AssetDetailPanel({ asset, onClose, lang = "tr" }: AssetDetailPan
                 </p>
 
                 <div style={{ display: "flex", flexDirection: "column" }}>
-                  <MetricRow label={lang === "tr" ? "Kurulu Kapasite" : "Installed Capacity"} value={asset.capacity} icon={Zap} />
+                  <MetricRow label={lang === "tr" ? "Kurulu Kapasite" : "Installed Capacity"} value={asset.capacity || "—"} icon={Zap} />
                   <MetricRow label={lang === "tr" ? "Sahibi / İşletmeci" : "Owner / Operator"} value={asset.owner || (lang === "tr" ? "Kamu / Konsorsiyum" : "Public / Consortium")} icon={Building2} />
                   {asset.coordinates && (
                     <MetricRow
@@ -478,7 +465,9 @@ export function AssetDetailPanel({ asset, onClose, lang = "tr" }: AssetDetailPan
                       onClick={handleOpenExternal}
                     />
                   )}
-                  {asset.completionYear && <MetricRow label={lang === "tr" ? "Hizmete Giriş Yılı" : "Commissioning Year"} value={asset.completionYear} icon={Calendar} />}
+                  {asset.completionYear != null && (
+                    <MetricRow label={lang === "tr" ? "Hizmete Giriş Yılı" : "Commissioning Year"} value={String(asset.completionYear)} icon={Calendar} />
+                  )}
                   <MetricRow label={lang === "tr" ? "Bağlı Olduğu Ülke" : "Country / Territory"} value={asset.country} icon={MapPin} />
                 </div>
               </div>

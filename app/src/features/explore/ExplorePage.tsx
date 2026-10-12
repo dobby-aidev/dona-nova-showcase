@@ -4,6 +4,7 @@ import React, { Suspense, useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { GlobeCanvas, REAL_LOCATIONS, HotspotLocation } from "@/components/globe/GlobeCanvas";
 import { AssetDetailPanel } from "@/components/ui/AssetDetailPanel";
+import type { InfrastructureAsset } from "@/types/infrastructure";
 import {
   Activity, MapPin, ChevronUp, ChevronDown,
   Layers, Search, Zap, Droplets, Server,
@@ -41,9 +42,9 @@ const CATEGORY_TABS = [
 ];
 
 export default function ExplorePage({ lang = "tr", activeNav = "explore" }: ExplorePageProps) {
-  const [selectedAsset, setSelectedAsset] = useState<HotspotLocation | null>(null);
+  const [selectedAsset, setSelectedAsset] = useState<InfrastructureAsset | null>(null);
   const [dockExpanded, setDockExpanded] = useState(false);
-  const [locations, setLocations] = useState<HotspotLocation[]>(REAL_LOCATIONS);
+  const [locations, setLocations] = useState<InfrastructureAsset[]>(REAL_LOCATIONS);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTab, setSelectedTab] = useState<string>("all");
   const [sortBy, setSortBy] = useState<"capacity" | "name" | "country">("capacity");
@@ -62,7 +63,7 @@ export default function ExplorePage({ lang = "tr", activeNav = "explore" }: Expl
       try {
         const res = await fetch("/data/facilities.json");
         if (!res.ok || !isMounted) return;
-        const data: HotspotLocation[] = await res.json();
+        const data: InfrastructureAsset[] = await res.json();
         if (data.length > 0 && isMounted) setLocations(data);
       } catch {}
     })();
@@ -89,13 +90,13 @@ export default function ExplorePage({ lang = "tr", activeNav = "explore" }: Expl
       list = list.filter(a =>
         a.name.toLowerCase().includes(q) ||
         a.country.toLowerCase().includes(q) ||
-        a.type.toLowerCase().includes(q)
+        (a.type && a.type.toLowerCase().includes(q))
       );
     }
     if (sortBy === "capacity") {
       list = [...list].sort((a, b) =>
-        (parseInt(b.capacity.replace(/[^0-9]/g, "")) || 0) -
-        (parseInt(a.capacity.replace(/[^0-9]/g, "")) || 0)
+        (parseInt((b.capacity || "").replace(/[^0-9]/g, "")) || 0) -
+        (parseInt((a.capacity || "").replace(/[^0-9]/g, "")) || 0)
       );
     } else if (sortBy === "name") {
       list = [...list].sort((a, b) => a.name.localeCompare(b.name));
@@ -107,7 +108,7 @@ export default function ExplorePage({ lang = "tr", activeNav = "explore" }: Expl
 
   const totalMW = useMemo(() =>
     locations.filter(a => a.category === "elektrik")
-      .reduce((s, a) => s + (parseInt(a.capacity.replace(/[^0-9]/g, "")) || 0), 0),
+      .reduce((s, a) => s + (parseInt((a.capacity || "").replace(/[^0-9]/g, "")) || 0), 0),
     [locations]
   );
   const totalDC        = useMemo(() => locations.filter(a => a.category === "datacenter").length, [locations]);

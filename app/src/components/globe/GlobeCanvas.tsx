@@ -5,28 +5,10 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, Html, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { Zap, Droplets, Plane, Server } from "lucide-react";
-import type { DataSourceMeta } from "@/types/infrastructure";
+import type { InfrastructureAsset, DataSourceMeta } from "@/types/infrastructure";
 import { useIsMobile } from "@/hooks/useIsMobile";
 
-export interface HotspotLocation {
-  id: string;
-  name: string;
-  category: "elektrik" | "su" | "ulasim" | "datacenter";
-  type: string;
-  capacity: string;
-  country: string;
-  status: "operational" | "construction" | "offline";
-  owner: string;
-  flagEmoji: string;
-  lat: number;
-  lng: number;
-  coordinates: string;
-  completionYear?: string;
-  investment?: string;
-  description?: string;
-  tags?: string[];
-  dataMeta?: DataSourceMeta;
-}
+export type HotspotLocation = InfrastructureAsset;
 
 export const REAL_LOCATIONS: HotspotLocation[] = [
   // ── ELEKTRİK (Electricity) ──
@@ -168,9 +150,9 @@ function InfrastructurePointCloud({ locations }: { locations: HotspotLocation[] 
         c[i * 3] = 0.2; c[i * 3 + 1] = 0.95; c[i * 3 + 2] = 0.5; // Emerald Green
       } else if (loc.category === "ulasim") {
         c[i * 3] = 0.85; c[i * 3 + 1] = 0.45; c[i * 3 + 2] = 1.0; // Neon Violet
-      } else if (loc.type.includes("Güneş") || loc.type.includes("Solar")) {
+      } else if (loc.type?.includes("Güneş") || loc.type?.includes("Solar")) {
         c[i * 3] = 1.0; c[i * 3 + 1] = 0.85; c[i * 3 + 2] = 0.2; // Amber Gold
-      } else if (loc.type.includes("Nükleer") || loc.type.includes("Nuclear")) {
+      } else if (loc.type?.includes("Nükleer") || loc.type?.includes("Nuclear")) {
         c[i * 3] = 0.9; c[i * 3 + 1] = 0.3; c[i * 3 + 2] = 1.0; // Purple
       } else {
         c[i * 3] = 0.3; c[i * 3 + 1] = 0.85; c[i * 3 + 2] = 0.4; // Green
