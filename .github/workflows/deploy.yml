@@ -1,0 +1,88 @@
+name: Deploy DONA NOVA to Cloudflare Workers
+
+on:
+  push:
+    branches:
+      - main          # Production deploy
+      - staging       # Staging deploy
+  pull_request:
+    branches:
+      - main          # Preview deploy on PR
+
+jobs:
+  deploy:
+    name: Deploy to Cloudflare Workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      # ── Checkout ─────────────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── Node.js ──────────────────────────────────────────────────────
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: app/package-lock.json
+
+      # ── Install dependencies ──────────────────────────────────────────
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci
+
+      # ── Build Next.js ─────────────────────────────────────────────────
+      - name: Build Next.js app
+        working-directory: app
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      # ── Build for Cloudflare Workers ──────────────────────────────────
+      - name: Build for Cloudflare Workers (OpenNext)
+        working-directory: app
+        run: npx opennextjs-cloudflare build
+
+      # ── Push API Keys to Cloudflare Workers Secrets ───────────────────
+      # Bu adım GitHub Secrets'taki key'leri Cloudflare Workers'a aktarır.
+      # Böylece Next.js API routes'ları runtime'da process.env üzerinden erişir.
+      - name: Sync API Keys to Cloudflare Workers Secrets
+        if: github.event_name == 'push'
+        working-directory: app
+        run: |
+          echo "${{ secrets.EIA_API_KEY }}" | npx wrangler secret put EIA_API_KEY --env $TARGET_ENV
+          echo "${{ secrets.ENTSOE_API_KEY }}" | npx wrangler secret put ENTSOE_API_KEY --env $TARGET_ENV
+          echo "${{ secrets.ELECTRICITY_MAPS_API_KEY }}" | npx wrangler secret put ELECTRICITY_MAPS_API_KEY --env $TARGET_ENV
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TARGET_ENV: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+
+      # ── Deploy: Production (main branch) ─────────────────────────────
+      - name: Deploy to Production
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        working-directory: app
+        run: npx wrangler deploy --env production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # ── Deploy: Staging (staging branch) ─────────────────────────────
+      - name: Deploy to Staging
+        if: github.ref == 'refs/heads/staging' && github.event_name == 'push'
+        working-directory: app
+        run: npx wrangler deploy --env staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # ── Preview: Pull Request ─────────────────────────────────────────
+      - name: Deploy Preview (PR)
+        if: github.event_name == 'pull_request'
+        working-directory: app
+        run: npx wrangler versions upload --message "PR #${{ github.event.number }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
