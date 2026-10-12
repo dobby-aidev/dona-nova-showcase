@@ -19,6 +19,8 @@ interface Asset {
   owner: string;
   flagEmoji: string;
   coordinates?: string;
+  lat?: number;
+  lng?: number;
   completionYear?: string;
   investment?: string;
   description?: string;
