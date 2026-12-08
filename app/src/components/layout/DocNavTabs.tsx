@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Scale, ShieldCheck, Database, Terminal } from "lucide-react";
 
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useDonaLang } from "@/hooks/useDonaLang";
 
 interface DocNavTabsProps {
   lang?: "tr" | "en";
@@ -21,24 +22,8 @@ const DOC_TABS = [
 export function DocNavTabs({ lang: propLang }: DocNavTabsProps) {
   const pathname = usePathname();
   const isMobile = useIsMobile();
-  const [lang, setLang] = React.useState<"tr" | "en">(propLang || "tr");
-
-  React.useEffect(() => {
-    if (propLang) {
-      setLang(propLang);
-      return;
-    }
-    try {
-      const stored = localStorage.getItem("dona_lang");
-      if (stored === "tr" || stored === "en") setLang(stored);
-    } catch {}
-
-    const handleLangChange = (e: any) => {
-      if (e.detail === "tr" || e.detail === "en") setLang(e.detail);
-    };
-    window.addEventListener("dona:lang-change", handleLangChange);
-    return () => window.removeEventListener("dona:lang-change", handleLangChange);
-  }, [propLang]);
+  const [storedLang] = useDonaLang();
+  const lang = propLang ?? storedLang;
 
   return (
     <div style={{

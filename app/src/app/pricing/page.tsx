@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import Link from "next/link";
 import { Globe2, ShieldCheck, Heart, ArrowRight, Terminal } from "lucide-react";
 import { PublicHeader } from "@/components/layout/PublicHeader";
@@ -8,23 +8,11 @@ import { DocNavTabs } from "@/components/layout/DocNavTabs";
 import { CosmicBackground } from "@/components/layout/CosmicBackground";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useDonaLang } from "@/hooks/useDonaLang";
 
 export default function PricingPage() {
-  const [lang, setLang] = useState<"tr" | "en">("tr");
+  const [lang, setLang] = useDonaLang();
   const isMobile = useIsMobile();
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("dona_lang");
-      if (stored === "tr" || stored === "en") setLang(stored);
-    } catch {}
-
-    const handleLangChange = (e: any) => {
-      if (e.detail === "tr" || e.detail === "en") setLang(e.detail);
-    };
-    window.addEventListener("dona:lang-change", handleLangChange);
-    return () => window.removeEventListener("dona:lang-change", handleLangChange);
-  }, []);
 
   return (
     <div style={{
@@ -118,8 +106,8 @@ export default function PricingPage() {
               textAlign: "center",
             }}>
               {lang === "tr"
-                ? "DONA NOVA'da ücretli planlar, kilitli abonelikler veya kurumsal duvarlar yoktur. Dünya üzerindeki enerji ve kritik altyapı verileri herkese eşit ve şeffaftır."
-                : "DONA NOVA has zero paywalls, zero gated subscriptions, and zero corporate barriers. Planetary energy and critical infrastructure telemetry belong to everyone equally."}
+                ? "DONA NOVA'da ücretli planlar, kilitli abonelikler veya kurumsal duvarlar yoktur. Dünya, Uzay yörüngesi, canlı uydular ve yerel Nova AI enerji analizleri herkese eşit ve şeffaftır."
+                : "DONA NOVA has zero paywalls, zero gated subscriptions, and zero corporate barriers. Earth, Space orbital, live satellite, and local Nova AI energy telemetry belong to everyone equally."}
             </p>
 
             <div style={{
@@ -181,12 +169,12 @@ export default function PricingPage() {
                 <Globe2 style={{ width: 18, height: 18 }} />
               </div>
               <h3 style={{ fontFamily: "var(--font-display)", fontSize: "0.85rem", fontWeight: 800, color: "var(--text-main)", margin: 0 }}>
-                {lang === "tr" ? "3.160+ Tesis" : "3,160+ Facilities"}
+                {lang === "tr" ? "3.160+ Tesis & 55+ Uydu" : "3,160+ Assets & 55+ Satellites"}
               </h3>
               <p style={{ fontFamily: "var(--font-sans)", fontSize: "0.72rem", color: "var(--text-muted)", margin: 0, lineHeight: 1.5 }}>
                 {lang === "tr"
-                  ? "Küresel tüm santraller ve veri merkezlerine engelsiz doğrudan erişim."
-                  : "Unrestricted planetary access to power plants, grids, and compute clusters."}
+                  ? "Dünya santralleri, AI veri merkezleri, SpaceX Starlink ve yerel Nova AI'a engelsiz erişim."
+                  : "Unrestricted access to power plants, AI datacenters, SpaceX Starlink, and local Nova AI."}
               </p>
             </div>
 

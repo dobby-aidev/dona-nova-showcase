@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Database, ExternalLink } from "lucide-react";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { DocNavTabs } from "@/components/layout/DocNavTabs";
 import { CosmicBackground } from "@/components/layout/CosmicBackground";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useDonaLang } from "@/hooks/useDonaLang";
 
 const SOURCES = [
   {
@@ -79,24 +80,67 @@ const SOURCES = [
       en: "Interconnection facilities, internet exchange points, and global AI hyperscale datacenter nodes."
     },
   },
+  {
+    id: "celestrak_iss",
+    name: "WhereTheISS.at & CelesTrak (SpaceX Starlink)",
+    category: { tr: "Canlı Uydu & Yörünge Takibi", en: "Live Satellites & Orbit Tracking" },
+    coverage: { tr: "55+ Aktif Uydu (ISS, SpaceX Starlink, Sentinel-2, GEO)", en: "55+ Active Satellites (ISS, SpaceX Starlink, Sentinel-2, GEO)" },
+    frequency: { tr: "8 Saniye Canlı", en: "8-Second Live" },
+    reliability: { tr: "Gerçek Zamanlı Keplerian + TLE", en: "Real-Time Keplerian + TLE" },
+    license: "Open Orbital Telemetry / Public Domain",
+    url: "https://celestrak.org/",
+    desc: {
+      tr: "ISS canlı telemetrisi, SpaceX Starlink çoklu yörünge ağı, Sentinel-2, NOAA-20 ve GPS/Galileo uydularının anlık konum ve hız takibi.",
+      en: "Real-time ISS telemetry, SpaceX Starlink multi-shell constellation, Sentinel-2, NOAA-20, and GPS/Galileo orbital tracking."
+    },
+  },
+  {
+    id: "esa_sbsp",
+    name: "ESA SOLARIS & NASA SBSP Referansları",
+    category: { tr: "Uzay AI Enerjisi & SBSP", en: "Space AI Energy & SBSP" },
+    coverage: { tr: "LEO / GEO / Ay Güney Kutbu", en: "LEO / GEO / Lunar South Pole" },
+    frequency: { tr: "Statik Referans Modeli", en: "Static Reference Model" },
+    reliability: { tr: "Mühendislik Tahmini", en: "Engineering Estimate" },
+    license: "Open Research Reference",
+    url: "https://www.esa.int/",
+    desc: {
+      tr: "Yörünge tabanlı güneş enerjisi uyduları (1,361 W/m²), pasif radyatif soğutmalı uzay AI kümeleri ve Ay yüzeyi fisyon enerji modelleri.",
+      en: "Space-based solar power satellites (1,361 W/m²), radiative-cooled orbital AI compute clusters, and lunar surface fission models."
+    },
+  },
+  {
+    id: "wri_aqueduct",
+    name: "WRI Aqueduct Su Stresi Modeli",
+    category: { tr: "Soğutma Suyu & Risk Analizi", en: "Cooling Water & Risk Analysis" },
+    coverage: { tr: "Küresel Havza Risk İndeksi (0–5)", en: "Global Basin Risk Index (0–5)" },
+    frequency: { tr: "Deterministik Yerel Motor", en: "Deterministic Local Engine" },
+    reliability: { tr: "Bilimsel Havza Modeli", en: "Scientific Basin Model" },
+    license: "CC-BY 4.0 Open Data",
+    url: "https://www.wri.org/aqueduct",
+    desc: {
+      tr: "AI veri merkezleri ve nükleer/termik santraller için soğutma suyu kıtlığı ve kuraklık riskini hesaplayan açık kaynak su stresi katmanı.",
+      en: "Open-source water stress layer estimating cooling-water scarcity and drought risk for AI datacenters and baseload plants."
+    },
+  },
+  {
+    id: "esri_nasa_imagery",
+    name: "Esri World Imagery & NASA Black Marble",
+    category: { tr: "Uydu Görüntüsü & Canlı Dünya", en: "Satellite Imagery & Live Earth" },
+    coverage: { tr: "Küresel (Z15 Yakınlaştırma + Gece Şebekesi)", en: "Global (Z15 Zoom + Night Grid)" },
+    frequency: { tr: "Anlık Karo / UTC Güneş", en: "On-Demand Tile / UTC Sun" },
+    reliability: { tr: "Yüksek Çözünürlük", en: "High Resolution" },
+    license: "Public / Attribution Open Imagery",
+    url: "https://visibleearth.nasa.gov/",
+    desc: {
+      tr: "Tesis içi Z15 gerçek uydu önizlemesi, NASA Blue Marble, gece şebeke ışıkları ve anlık UTC Güneş aydınlatma dokuları.",
+      en: "In-app Z15 satellite facility preview, NASA Blue Marble, night grid lights, and real-time UTC solar illumination textures."
+    },
+  },
 ];
 
 export default function DataSourcesPage() {
-  const [lang, setLang] = useState<"tr" | "en">("tr");
+  const [lang, setLang] = useDonaLang();
   const isMobile = useIsMobile();
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("dona_lang");
-      if (stored === "tr" || stored === "en") setLang(stored);
-    } catch {}
-
-    const handleLangChange = (e: any) => {
-      if (e.detail === "tr" || e.detail === "en") setLang(e.detail);
-    };
-    window.addEventListener("dona:lang-change", handleLangChange);
-    return () => window.removeEventListener("dona:lang-change", handleLangChange);
-  }, []);
 
   return (
     <div style={{

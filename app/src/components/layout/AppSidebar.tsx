@@ -6,7 +6,8 @@ import {
   Globe, Zap, Truck, Server,
   Sliders, ChevronLeft, ChevronRight,
   LayoutDashboard, Droplets, Search,
-  ShieldCheck, ArrowUpRight, Settings
+  ShieldCheck, ArrowUpRight, Settings,
+  Orbit, Satellite, Scale
 } from "lucide-react";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import Link from "next/link";
@@ -24,11 +25,13 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: "explore",     labelTr: "3D Küresel Radar",    labelEn: "3D Global Radar",     icon: Globe,    group: "radar",  badge: "3.1K",  badgeType: "gold" },
-  { id: "energy",      labelTr: "Elektrik Şebekesi",   labelEn: "Power Grid",          icon: Zap,      group: "layers", badge: "CANLI", badgeType: "emerald" },
+  { id: "explore",     labelTr: "3D Küresel Radar",    labelEn: "3D Global Radar",     icon: Globe,     group: "radar",  badge: "3.1K",  badgeType: "gold" },
+  { id: "compare",     labelTr: "Karşılaştır",         labelEn: "Compare",             icon: Scale,     group: "radar",  badge: "2-4",   badgeType: "gold" },
+  { id: "energy",      labelTr: "Elektrik Şebekesi",   labelEn: "Power Grid",          icon: Zap,       group: "layers", badge: "CANLI", badgeType: "emerald" },
   { id: "water",       labelTr: "Su & Baraj Ağları",   labelEn: "Water & Reservoirs",  icon: Droplets, group: "layers" },
   { id: "transport",   labelTr: "Ulaşım & Lojistik",   labelEn: "Transport Hubs",      icon: Truck,    group: "layers" },
-  { id: "datacenters", labelTr: "AI Veri Merkezleri",  labelEn: "AI Data Centers",     icon: Server,   group: "layers", badge: "AI DC", badgeType: "gold" },
+  { id: "datacenters", labelTr: "AI Veri Merkezleri",  labelEn: "AI Data Centers",     icon: Server,    group: "layers", badge: "AI DC", badgeType: "gold" },
+  { id: "satellites",  labelTr: "Uydular",             labelEn: "Satellites",          icon: Satellite, group: "layers", badge: "CANLI", badgeType: "emerald" },
 ];
 
 const GROUPS = [
@@ -48,6 +51,8 @@ const GOLD_BORDER = "var(--gold-border)";
 
 export function AppSidebar({ activeNav, setActiveNav, lang }: AppSidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const [liveEarthOn, setLiveEarthOn] = useState(false);
+  const [liveSatsOn, setLiveSatsOn] = useState(true);
   const pathname = usePathname();
   const isMobile = useIsMobile();
 
@@ -340,6 +345,94 @@ export function AppSidebar({ activeNav, setActiveNav, lang }: AppSidebarProps) {
               </div>
             );
           })}
+
+          {/* ── Orbital & Live Telemetry Switches ─────────────────────── */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 3, marginTop: 4 }}>
+            {!collapsed && (
+              <div style={{
+                padding: "0 8px 3px",
+                fontFamily: "var(--font-mono)",
+                fontSize: "0.55rem",
+                fontWeight: 700,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                color: "var(--text-muted)",
+                opacity: 0.72,
+              }}>
+                {lang === "tr" ? "CANLI KATMANLAR" : "LIVE LAYERS"}
+              </div>
+            )}
+
+            <button
+              onClick={() => {
+                const next = !liveEarthOn;
+                setLiveEarthOn(next);
+                window.dispatchEvent(new CustomEvent("dona:toggle-live-earth", { detail: next }));
+              }}
+              style={{
+                display: "flex",
+                width: "100%",
+                alignItems: "center",
+                borderRadius: 8,
+                padding: "6px 8px",
+                fontSize: "0.75rem",
+                cursor: "pointer",
+                justifyContent: collapsed ? "center" : "flex-start",
+                gap: collapsed ? 0 : 8,
+                background: liveEarthOn ? "rgba(56,189,248,0.12)" : "transparent",
+                border: liveEarthOn ? "1px solid rgba(56,189,248,0.45)" : "1px solid transparent",
+                color: liveEarthOn ? "#7dd3fc" : "var(--text-muted)",
+              }}
+              title={lang === "tr" ? "Canlı Dünya (NASA VIIRS)" : "Live Earth (NASA VIIRS)"}
+            >
+              <Orbit style={{ width: 14, height: 14, flexShrink: 0, color: liveEarthOn ? "#38bdf8" : "var(--text-muted)" }} />
+              {!collapsed && (
+                <>
+                  <span style={{ flex: 1, textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {lang === "tr" ? "Canlı Dünya" : "Live Earth"}
+                  </span>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.54rem", color: liveEarthOn ? "#38bdf8" : "var(--text-muted)" }}>
+                    {liveEarthOn ? "ON" : "OFF"}
+                  </span>
+                </>
+              )}
+            </button>
+
+            <button
+              onClick={() => {
+                const next = !liveSatsOn;
+                setLiveSatsOn(next);
+                window.dispatchEvent(new CustomEvent("dona:toggle-live-satellites", { detail: next }));
+              }}
+              style={{
+                display: "flex",
+                width: "100%",
+                alignItems: "center",
+                borderRadius: 8,
+                padding: "6px 8px",
+                fontSize: "0.75rem",
+                cursor: "pointer",
+                justifyContent: collapsed ? "center" : "flex-start",
+                gap: collapsed ? 0 : 8,
+                background: liveSatsOn ? "rgba(16,185,129,0.12)" : "transparent",
+                border: liveSatsOn ? "1px solid rgba(16,185,129,0.4)" : "1px solid transparent",
+                color: liveSatsOn ? "#6ee7b7" : "var(--text-muted)",
+              }}
+              title={lang === "tr" ? "Canlı Uydular (SpaceX Starlink)" : "Live Satellites (SpaceX)"}
+            >
+              <Satellite style={{ width: 14, height: 14, flexShrink: 0, color: liveSatsOn ? "#34d399" : "var(--text-muted)" }} />
+              {!collapsed && (
+                <>
+                  <span style={{ flex: 1, textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {lang === "tr" ? "SpaceX Uyduları" : "SpaceX Satellites"}
+                  </span>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.54rem", color: liveSatsOn ? "#34d399" : "var(--text-muted)" }}>
+                    {liveSatsOn ? "LIVE" : "OFF"}
+                  </span>
+                </>
+              )}
+            </button>
+          </div>
         </nav>
 
         {/* ── Sleek Architectural Footer ───────────────────────────────── */}
@@ -435,7 +528,7 @@ export function AppSidebar({ activeNav, setActiveNav, lang }: AppSidebarProps) {
 
           {/* Single clean link to Open Data & Transparency */}
           {!collapsed ? (
-            <Link
+            <a
               href="/data-sources"
               style={{
                 display: "flex",
@@ -463,9 +556,9 @@ export function AppSidebar({ activeNav, setActiveNav, lang }: AppSidebarProps) {
                 </span>
               </div>
               <ArrowUpRight style={{ width: 10, height: 10, color: GOLD }} />
-            </Link>
+            </a>
           ) : (
-            <Link
+            <a
               href="/data-sources"
               style={{
                 display: "flex",
@@ -480,7 +573,7 @@ export function AppSidebar({ activeNav, setActiveNav, lang }: AppSidebarProps) {
               title={lang === "tr" ? "Açık Veri & Şeffaflık" : "Open Data"}
             >
               <ShieldCheck style={{ width: 12, height: 12, color: "#34d399" }} />
-            </Link>
+            </a>
           )}
         </div>
       </div>
@@ -488,13 +581,11 @@ export function AppSidebar({ activeNav, setActiveNav, lang }: AppSidebarProps) {
         {/* ── UNIFIED HUD EDGE TAB TOGGLE (Exact 26x96px symmetrical match to right Telemetry tab) ── */}
         <button
           onClick={() => {
-            setCollapsed(c => {
-              const next = !c;
-              if (typeof window !== "undefined") {
-                window.dispatchEvent(new CustomEvent("dona:sidebar-toggle", { detail: { collapsed: next } }));
-              }
-              return next;
-            });
+            const next = !collapsed;
+            setCollapsed(next);
+            if (typeof window !== "undefined") {
+              window.dispatchEvent(new CustomEvent("dona:sidebar-toggle", { detail: { collapsed: next } }));
+            }
           }}
           style={{
             position: "absolute",

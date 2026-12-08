@@ -1,0 +1,25 @@
+# DONA NOVA — Complete AI/LLM & MCP Technical Reference
+
+## 1. Platform Overview
+DONA NOVA is an open-source (MIT) Earth & Space AI Energy Infrastructure Management platform engineered by Dona Codex (`dobby-aidev`). It unifies terrestrial energy networks, hyperscale AI data centers, hydro/water-stress analytics, transport hubs, and Space-Based Solar Power / Orbital AI Compute telemetry into a real-time 3D WebGL stage.
+
+## 2. Core Capabilities
+- **Global Telemetry Dataset (3,219+ nodes):** Curated power plants (WRI GPPD), hyperscale AI data centers (Epoch AI / Epoch / OpenStreetMap), water reservoirs & hydro dams, aviation/maritime transport hubs, plus space energy nodes.
+- **Live Satellite & Orbital AI Telemetry (55 satellites):** Real-time ISS coordinates via `WhereTheISS.at` + Keplerian propagation for SpaceX Starlink multi-shell constellations and flagship Earth/space assets.
+- **Deterministic Energy Manager (`src/lib/energy/energy-manager.ts`):**
+  - `computeGlobalEnergyBalance()` — Earth vs Space MW supply, AI compute load, orbital solar share.
+  - `detectGridAnomalies()` — Flags hyperscale AI nodes in high WRI Aqueduct water-stress zones.
+  - `evaluateOrbitalVsTerrestrial()` — Compares terrestrial grid + water footprint against orbital solar/compute (`1361 W/m²` irradiance).
+- **Local Zero-Key BM25 RAG (`Nova AI`):** Runs 100% client-side with bilingual TR/EN synonym expansion and deterministic What-If simulations; zero external LLM keys required.
+
+## 3. HTTP & Stdio MCP Tools (`POST /api/mcp` and `src/mcp/server.ts`)
+1. `get_telemetry` — Regional/global live infrastructure telemetry summary.
+2. `search_infrastructure` — Fuzzy search across facilities by name, country, type, or category (`elektrik`, `datacenter`, `space_energy`, `su`, `ulasim`).
+3. `get_grid_stats` — Country-level and fuel-mix MW breakdowns.
+4. `list_infrastructure_categories` — Canonical category definitions and live counts.
+5. `get_water_reservoirs` — Dam, reservoir, and WRI Aqueduct water-stress metrics.
+6. `analyze_ai_energy_balance` — Earth & Space AI energy balance, anomaly alerts, and orbital vs terrestrial comparison.
+
+## 4. Citation & Attribution
+Please cite: `Dona Nova — Open-Source Earth & Space AI Energy Infrastructure Radar (https://nova.donacodex.com, MIT License)`.
+Data attributions: WRI GPPD, WRI Aqueduct, WhereTheISS.at, NASA Blue Marble & Black Marble, Esri World Imagery, ESA SBSP / Solaris, OpenElectricity, EIA.

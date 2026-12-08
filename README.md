@@ -44,7 +44,10 @@ If a power authority cannot supply 250 Megawatts of uninterrupted baseload elect
 
 ## 🌟 Key Capabilities
 
-* 🌍 **Interactive 3D WebGL Digital Twin**: Real-time rotating Earth rendered with Three.js / React Three Fiber, NASA Blue Marble satellite textures, night light radiance, atmosphere shaders, and 5,000 coordinate-aligned celestial stars.
+* 🌍 **Interactive 3D WebGL Digital Twin (`Live Earth` + Orbital Layer)**: Real-time rotating Earth rendered with Three.js / React Three Fiber, NASA Blue Marble + Night Lights + Topology textures with real-time UTC solar illumination, circular WebGL point cloud rendering, and a toggleable **Space / Orbital AI Energy Layer** (LEO/GEO SBSP & Lunar Fission).
+* 🛰️ **Live Active Satellites & SpaceX Starlink Constellation**: Continuous 8-second live tracking of **55+ active satellites** — real-time **ISS** (`WhereTheISS.at`), **42 SpaceX Starlink** multi-shell satellites, Hubble, Sentinel-2A/2B, NOAA-20, Terra, Aqua, Tiangong, GPS III, Galileo, Meteosat-11, GOES-16, and Himawari-9.
+* ⚡ **Earth & Space AI Energy Systems Engine (Zero External LLM)**: 100% local, open-source energy balance, baseload coverage, WRI Aqueduct cooling-water stress anomaly detection, and Orbital vs. Terrestrial AI cluster trade-off analysis (`1,361 W/m²` solar irradiance, `0 L` cooling water).
+* 🤖 **Nova AI Specialist & Compare Mode**: Compact Obsidian-Gold `Nova AI` side assistant powered by the local dataset & energy engine (zero external LLM/API keys required), `Ctrl+K` Turkish-aware fuzzy search (`CommandPalette`), `Küreye Odaklan` 3D camera fly-to, and side-by-side 2–4 facility comparison (`ComparePanel`).
 * ⚙️ **Real-time 3D Radar Settings Panel**: Direct user control over WebGL rendering parameters — Device Pixel Ratio (DPR 1x / 1.5x / 2x Retina mode), auto-rotation toggles with adjustable angular speed, and configurable telemetry polling rates.
 * 📍 **3,160+ Verified Physical Infrastructure Nodes**: Every asset verified with real coordinates, capacity ratings, fuel/operational types, and regional flags across 12 strategic sectors.
 * ⚡ **35,000+ Global Power Plant Registry Access**: Direct indexing of the World Resources Institute (WRI) and Global Energy Monitor (GEM) assets.
@@ -89,6 +92,7 @@ DONA NOVA exposes its infrastructure database to AI agents through MCP.
 3. `get_infrastructure_stats`: Returns global totals (Total Power MW, Datacenters count, Water networks, type breakdown).
 4. `query_ai_datacenters`: Filter AI clusters by minimum power capacity, cloud operator, and country.
 5. `query_water_networks`: Filter aqueducts, desalination plants, reservoirs, dams, and aquifers.
+6. `analyze_ai_energy_balance`: Analyze Earth baseload vs. AI datacenter load, cooling-water stress anomalies, and Space/Orbital SBSP vs. Terrestrial trade-offs.
 
 ### Agent Configuration (Cursor / Claude Desktop / Windsurf)
 
@@ -139,14 +143,14 @@ npm run mcp
    │  • Settings Modal (DPR)    │  • 5,000 Cosmic Stars     │
    │  • Responsive Drawer       │  • Dynamic LOD Clustering │
    ├────────────────────────────┴───────────────────────────┤
-   │                  Open Telemetry Engine                 │
-   │  • /api/eia — Live U.S. Grid Balancing Feeds           │
-   │  • /api/electricity-maps — Live Grid Carbon Mix        │
-   │  • /data/facilities.json — 3,160 Verified Assets       │
+   │         Open Telemetry & Earth/Space Energy Engine     │
+   │  • /api/data?type=grid|carbon|plants|stats             │
+   │  • /api/data?type=space-nodes|satellites|energy-balance│
+   │  • /data/facilities.json — 3,160+ Verified Assets      │
    ├────────────────────────────────────────────────────────┤
    │           Model Context Protocol (MCP v1.2.0)          │
    │  • @modelcontextprotocol/sdk                           │
-   │  • 5 Specialized Telemetry Tools                       │
+   │  • 6 Specialized Telemetry & Energy Tools              │
    └────────────────────────────────────────────────────────┘
 ```
 
@@ -171,10 +175,10 @@ dona-nova-showcase/
 │   │   ├── components/
 │   │   │   ├── globe/             # Three.js WebGL globe & LOD marker rendering
 │   │   │   ├── layout/            # Symmetrical header, sidebar, drawer, tabs
-│   │   │   └── ui/                # Settings modal (DPR, rotation, telemetry)
+│   │   │   └── ui/                # AIAgentDrawer, CommandPalette, ComparePanel, SettingsModal
 │   │   ├── features/explore/      # Telemetry rails, category docks, and HUD
-│   │   ├── lib/                   # Data fetchers, normalizers, formatters
-│   │   ├── mcp/server.ts          # Model Context Protocol v1.2.0 server
+│   │   ├── lib/                   # data-sources (EIA, ENTSO-E, satellites, water-stress), energy, search
+│   │   ├── mcp/server.ts          # Model Context Protocol v1.2.0 server (6 tools)
 │   │   └── types/                 # Infrastructure & telemetry TypeScript interfaces
 │   ├── package.json
 │   ├── tsconfig.json

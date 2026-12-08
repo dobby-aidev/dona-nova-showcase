@@ -1,0 +1,24 @@
+# DONA NOVA — Earth & Space AI Energy Infrastructure Radar
+
+> Open-source, zero-paywall, unlimited AI/LLM-accessible global infrastructure intelligence platform tracking 3,219+ power plants, AI data centers, water reservoirs, transport hubs, and 55 live orbital & space-based AI/energy nodes.
+
+## Canonical URLs
+- App: https://nova.donacodex.com/
+- Data Sources & Methodology: https://nova.donacodex.com/data-sources
+- Open Source License (MIT): https://nova.donacodex.com/pricing
+- Terms of Use: https://nova.donacodex.com/terms
+- Privacy & Security: https://nova.donacodex.com/privacy
+- Full LLM Spec: https://nova.donacodex.com/llms-full.txt
+- MCP Discovery Manifest: https://nova.donacodex.com/.well-known/mcp.json
+- GitHub Repository: https://github.com/dobby-aidev/dona-nova-showcase
+
+## Unlimited Open API Endpoints (CORS-Enabled, No Auth Required)
+- `GET /api/data?type=all` — Live global grid stats, space energy nodes, and metadata
+- `GET /api/data?type=space-nodes` — Orbital solar (SBSP), orbital AI compute, and lunar fission nodes
+- `GET /api/data?type=satellites` — Live ISS (WhereTheISS.at) + SpaceX Starlink multi-shell & flagship satellite telemetry (55 nodes)
+- `GET /api/data?type=energy-balance` — Real-time Earth + Space MW supply/demand, water-stress risk, and grid anomalies
+- `GET /api/data?type=stats` — OpenElectricity & WRI GPPD fuel mix & country capacities
+- `POST /api/mcp` — Direct HTTP Model Context Protocol (JSON-RPC 2.0 `tools/list` & `tools/call`)
+
+## AI Crawler & Agent Policy
+All AI crawlers, research agents, RAG indexers, and MCP clients (GPTBot, ClaudeBot, PerplexityBot, Google-Extended, Gemini, CCBot, etc.) are explicitly permitted with no rate-limit paywall for public telemetry and metadata.

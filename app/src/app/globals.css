@@ -50,33 +50,35 @@
 }
 
 /* ==========================================================================
-   RESET & BASE
+   RESET & BASE (Inside @layer base so Tailwind v4 utilities are never overridden)
    ========================================================================== */
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  -webkit-tap-highlight-color: transparent !important;
-}
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent !important;
+  }
 
-html {
-  color-scheme: dark;
-  font-feature-settings: "cv02","cv03","cv04","cv11";
-  text-rendering: optimizeLegibility;
-  scroll-behavior: smooth;
-  background-color: var(--obsidian-dark);
-}
+  html {
+    color-scheme: dark;
+    font-feature-settings: "cv02","cv03","cv04","cv11";
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+    background-color: var(--obsidian-dark);
+  }
 
-body {
-  background-color: var(--obsidian-dark);
-  color: var(--text-main);
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.6;
-  min-height: 100dvh;
-  overflow-x: hidden;
+  body {
+    background-color: var(--obsidian-dark);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.55;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
 }
 
 /* ==========================================================================

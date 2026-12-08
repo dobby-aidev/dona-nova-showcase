@@ -13,6 +13,7 @@ export type InfraCategory =
   | "fiber"       // Fiber optik ağlar
   | "transport"   // Ulaşım: liman, havalimanı, demiryolu
   | "telecom"     // Telekomünikasyon altyapısı
+  | "space_energy"// Uzay / Yörünge AI & SBSP enerji sistemleri
   | "elektrik"    // TR alias (facilities.json / HUD)
   | "su"          // TR alias
   | "ulasim";     // TR alias
@@ -27,6 +28,9 @@ export type EnergySubtype =
   | "geothermal"
   | "biomass"
   | "oil"
+  | "orbital_solar"
+  | "orbital_compute"
+  | "lunar_fission"
   | "unknown";
 
 export type OperationalStatus =
@@ -48,6 +52,8 @@ export type DataSourceId =
   | "peeringdb"         // Internet Exchange / Datacenter locations
   | "telegeography"     // Submarine cable / fiber maps
   | "openstreetmap"     // OSM infrastructure
+  | "nasa_power"        // NASA / Orbital solar irradiance models
+  | "esa_sbsp"          // Space-Based Solar Power & Orbital Compute
   | "manual"            // El ile girilen veri
   | "unknown";
 
@@ -120,8 +126,28 @@ export interface InfrastructureAsset {
   // ── Gerçek Zamanlı Metrikler (dinamik, sık değişir) ──
   liveMetrics?: LiveMetrics;
 
+  // ── Uzay & AI Enerji Profilleri ──
+  spaceTelemetry?: SpaceTelemetry;
+  aiEnergyProfile?: AiEnergyProfile;
+
   // ── Veri Kaynağı ──
   dataMeta?: DataSourceMeta;
+}
+
+export interface SpaceTelemetry {
+  orbitType: "LEO" | "MEO" | "GEO" | "Lunar";
+  altitudeKm: number;
+  inclinationDeg: number;
+  solarIrradianceWm2: number;
+  beamedPowerMW?: number;
+  radiativeCoolingK?: number;
+}
+
+export interface AiEnergyProfile {
+  pue?: number;
+  coolingSource?: "closed_loop" | "river_aqueduct" | "seawater" | "radiative_space" | "air_evaporative";
+  waterStressIndex?: number;
+  carbonIntensityGCo2Kwh?: number;
 }
 
 // ─── Canlı/Gerçek Zamanlı Metrikler ────────────────────────────────────────

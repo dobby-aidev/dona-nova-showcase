@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Globe, Zap, Droplets, Truck, Server, Search, ChevronRight, ChevronLeft, Settings, ShieldCheck, ArrowUpRight } from "lucide-react";
+import { Menu, X, Globe, Zap, Droplets, Truck, Server, Search, ChevronRight, ChevronLeft, Settings, ShieldCheck, ArrowUpRight, Scale } from "lucide-react";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import Link from "next/link";
 
@@ -35,6 +35,7 @@ const DRAWER_GROUPS = [
 
 const DRAWER_ITEMS: DrawerNavItem[] = [
   { id: "explore",     labelTr: "3D Küresel Radar",   labelEn: "3D Global Radar",    icon: Globe,    group: "radar",  badge: "3.1K",  badgeType: "gold" },
+  { id: "compare",     labelTr: "Karşılaştır",        labelEn: "Compare",            icon: Scale,    group: "radar",  badge: "2-4",   badgeType: "gold" },
   { id: "energy",      labelTr: "Elektrik Şebekesi",  labelEn: "Power Grid",         icon: Zap,      group: "layers", badge: "CANLI", badgeType: "emerald" },
   { id: "water",       labelTr: "Su & Baraj Ağları",  labelEn: "Water & Reservoirs", icon: Droplets, group: "layers" },
   { id: "transport",   labelTr: "Ulaşım & Lojistik",  labelEn: "Transport Hubs",     icon: Truck,    group: "layers" },
@@ -47,9 +48,10 @@ export function AppHeader({ lang, setLang, setActiveNav, activeNav }: AppHeaderP
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   React.useEffect(() => {
-    const handleToggle = (e: any) => {
-      if (typeof e.detail?.collapsed === "boolean") {
-        setSidebarCollapsed(e.detail.collapsed);
+    const handleToggle = (e: Event) => {
+      const custom = e as CustomEvent;
+      if (typeof custom.detail?.collapsed === "boolean") {
+        setSidebarCollapsed(custom.detail.collapsed);
       }
     };
     window.addEventListener("dona:sidebar-toggle", handleToggle);

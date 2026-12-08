@@ -1,61 +1,27 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useIsMobile } from "@/hooks/useIsMobile";
-
-function GithubIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      stroke="currentColor"
-      strokeWidth="2"
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-      <path d="M9 18c-4.51 2-5-2-7-2" />
-    </svg>
-  );
-}
+import { useDonaLang } from "@/hooks/useDonaLang";
 
 interface PublicHeaderProps {
   lang?: "tr" | "en";
   setLang?: (lang: "tr" | "en") => void;
 }
 
-export function PublicHeader({ lang = "tr", setLang }: PublicHeaderProps) {
-  const [currentLang, setCurrentLang] = useState<"tr" | "en">(lang);
+export function PublicHeader({ lang: propLang, setLang: propSetLang }: PublicHeaderProps) {
+  const [storedLang, setStoredLang] = useDonaLang();
+  const currentLang = propLang ?? storedLang;
   const isMobile = useIsMobile();
 
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("dona_lang");
-      if (stored === "tr" || stored === "en") {
-        setCurrentLang(stored);
-        if (setLang) setLang(stored);
-      }
-    } catch {}
-  }, [setLang]);
-
   const handleToggle = (l: "tr" | "en") => {
-    setCurrentLang(l);
-    try {
-      localStorage.setItem("dona_lang", l);
-    } catch {}
-    if (setLang) setLang(l);
-    // Dispatch custom event so pages can listen if needed
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("dona:lang-change", { detail: l }));
-    }
+    setStoredLang(l);
+    if (propSetLang) propSetLang(l);
   };
 
-  const activeLang = lang ?? currentLang;
+  const activeLang = currentLang;
 
   return (
     <header

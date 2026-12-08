@@ -4,8 +4,8 @@ import React, { useRef, useMemo, useState, useEffect } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, Html, useTexture } from "@react-three/drei";
 import * as THREE from "three";
-import { Zap, Droplets, Plane, Server } from "lucide-react";
-import type { InfrastructureAsset, DataSourceMeta } from "@/types/infrastructure";
+import { Zap, Droplets, Plane, Server, Orbit } from "lucide-react";
+import type { InfrastructureAsset } from "@/types/infrastructure";
 import { useIsMobile } from "@/hooks/useIsMobile";
 
 export type HotspotLocation = InfrastructureAsset;
@@ -131,38 +131,68 @@ function latLngToVector3(lat: number, lng: number, radius: number): THREE.Vector
   return new THREE.Vector3(x, y, z);
 }
 
+/* ── Circular Glow Sprite Texture for Crisp Round Points ────────────────── */
+function createCirclePointTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, "rgba(255, 255, 255, 1)");
+  grad.addColorStop(0.45, "rgba(255, 255, 255, 0.85)");
+  grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 /* ── WebGL 3D Point Cloud for 3,160+ Infrastructure Facilities ────────── */
 function InfrastructurePointCloud({ locations }: { locations: HotspotLocation[] }) {
-  const [positions, colors] = useMemo(() => {
-    const p = new Float32Array(locations.length * 3);
-    const c = new Float32Array(locations.length * 3);
+  const earthLocations = useMemo(
+    () => locations.filter((l) => l.category !== "space_energy"),
+    [locations]
+  );
 
-    locations.forEach((loc, i) => {
+  const circleTexture = useMemo(() => createCirclePointTexture(), []);
+
+  const [positions, colors] = useMemo(() => {
+    const p = new Float32Array(earthLocations.length * 3);
+    const c = new Float32Array(earthLocations.length * 3);
+
+    earthLocations.forEach((loc, i) => {
       const v = latLngToVector3(loc.lat, loc.lng, 1.008);
       p[i * 3] = v.x;
       p[i * 3 + 1] = v.y;
       p[i * 3 + 2] = v.z;
 
-      // High-contrast luminous colors
       if (loc.category === "su") {
-        c[i * 3] = 0.0; c[i * 3 + 1] = 0.95; c[i * 3 + 2] = 1.0; // Electric Cyan
+        c[i * 3] = 0.0; c[i * 3 + 1] = 0.88; c[i * 3 + 2] = 1.0; // Cyan
       } else if (loc.category === "datacenter") {
-        c[i * 3] = 0.2; c[i * 3 + 1] = 0.95; c[i * 3 + 2] = 0.5; // Emerald Green
+        c[i * 3] = 0.15; c[i * 3 + 1] = 0.9; c[i * 3 + 2] = 0.52; // Emerald
       } else if (loc.category === "ulasim") {
-        c[i * 3] = 0.85; c[i * 3 + 1] = 0.45; c[i * 3 + 2] = 1.0; // Neon Violet
+        c[i * 3] = 0.78; c[i * 3 + 1] = 0.45; c[i * 3 + 2] = 1.0; // Violet
       } else if (loc.type?.includes("Güneş") || loc.type?.includes("Solar")) {
-        c[i * 3] = 1.0; c[i * 3 + 1] = 0.85; c[i * 3 + 2] = 0.2; // Amber Gold
+        c[i * 3] = 1.0; c[i * 3 + 1] = 0.78; c[i * 3 + 2] = 0.18; // Amber Gold
       } else if (loc.type?.includes("Nükleer") || loc.type?.includes("Nuclear")) {
-        c[i * 3] = 0.9; c[i * 3 + 1] = 0.3; c[i * 3 + 2] = 1.0; // Purple
+        c[i * 3] = 0.92; c[i * 3 + 1] = 0.35; c[i * 3 + 2] = 0.98; // Purple
       } else {
-        c[i * 3] = 0.3; c[i * 3 + 1] = 0.85; c[i * 3 + 2] = 0.4; // Green
+        c[i * 3] = 0.95; c[i * 3 + 1] = 0.68; c[i * 3 + 2] = 0.18; // Warm Gold
       }
     });
 
     return [p, c];
-  }, [locations]);
+  }, [earthLocations]);
 
-  if (locations.length === 0) return null;
+  if (earthLocations.length === 0) return null;
 
   return (
     <points>
@@ -171,21 +201,211 @@ function InfrastructurePointCloud({ locations }: { locations: HotspotLocation[] 
         <bufferAttribute attach="attributes-color" args={[colors, 3]} />
       </bufferGeometry>
       <pointsMaterial
-        size={0.024}
+        size={0.022}
+        map={circleTexture || undefined}
         vertexColors
         transparent
-        opacity={0.92}
+        alphaTest={0.05}
+        opacity={0.9}
         sizeAttenuation
-        blending={THREE.AdditiveBlending}
         depthWrite={false}
       />
     </points>
   );
 }
 
-/* ── Preload Earth Texture ────────────────────────────────────────────── */
+/* ── Orbital / Space AI Energy Layer (LEO / GEO / Lunar) ───────────────── */
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const UNIT_RING_POINTS = [
+  new THREE.Vector3(0, 0, 0),
+  new THREE.Vector3(0, 0, 0.035),
+];
+
+function OrbitalSpaceEnergyLayer({
+  spaceLocations,
+  selectedId,
+  onSelect,
+}: {
+  spaceLocations: HotspotLocation[];
+  selectedId: string | null;
+  onSelect: (loc: HotspotLocation | null) => void;
+}) {
+  // Memoize beam line segments geometry in 1 draw call (no per-render GPU leak)
+  const beamGeometry = useMemo(() => {
+    const pts: THREE.Vector3[] = [];
+    for (const loc of spaceLocations) {
+      if (loc.owner === "SpaceX Starlink") continue;
+      const orbitType = loc.spaceTelemetry?.orbitType;
+      const isLiveSat = loc.id.startsWith("sat-");
+      const radius =
+        orbitType === "LEO"
+          ? isLiveSat ? 1.16 : 1.21
+          : orbitType === "MEO"
+            ? 1.26
+            : orbitType === "Lunar"
+              ? 1.44
+              : 1.35;
+      pts.push(latLngToVector3(loc.lat, loc.lng, 1.005));
+      pts.push(latLngToVector3(loc.lat, loc.lng, radius));
+    }
+    return new THREE.BufferGeometry().setFromPoints(pts);
+  }, [spaceLocations]);
+
+  // Ground-track 90-min orbital arc for selected satellite/space node
+  const selectedTrackGeometry = useMemo(() => {
+    if (!selectedId) return null;
+    const sel = spaceLocations.find((l) => l.id === selectedId);
+    if (!sel) return null;
+    const orbitType = sel.spaceTelemetry?.orbitType;
+    const isLiveSat = sel.id.startsWith("sat-");
+    const radius =
+      orbitType === "LEO"
+        ? isLiveSat ? 1.165 : 1.215
+        : orbitType === "MEO"
+          ? 1.265
+          : orbitType === "Lunar"
+            ? 1.445
+            : 1.355;
+    const incRad = ((sel.spaceTelemetry?.inclinationDeg ?? 53) * Math.PI) / 180;
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 72; i++) {
+      const theta = (i / 72) * Math.PI * 2;
+      const lat = (Math.asin(Math.sin(incRad) * Math.sin(theta)) * 180) / Math.PI;
+      const lng = sel.lng + ((Math.atan2(Math.cos(incRad) * Math.sin(theta), Math.cos(theta)) * 180) / Math.PI);
+      pts.push(latLngToVector3(lat, lng, radius));
+    }
+    return new THREE.BufferGeometry().setFromPoints(pts);
+  }, [selectedId, spaceLocations]);
+
+  if (spaceLocations.length === 0) return null;
+
+  return (
+    <group>
+      {/* LEO, MEO & GEO Reference Orbital Rings */}
+      <mesh rotation={[Math.PI / 2.2, 0.25, 0]}>
+        <torusGeometry args={[1.16, 0.0016, 8, 128]} />
+        <meshBasicMaterial color="#38bdf8" transparent opacity={0.28} />
+      </mesh>
+      <mesh rotation={[Math.PI / 2.05, -0.18, 0]}>
+        <torusGeometry args={[1.26, 0.0014, 8, 128]} />
+        <meshBasicMaterial color="#34d399" transparent opacity={0.22} />
+      </mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[1.35, 0.0018, 8, 128]} />
+        <meshBasicMaterial color="#d4af37" transparent opacity={0.32} />
+      </mesh>
+
+      {/* Batched Telemetry Beams (Single Draw Call) */}
+      <lineSegments geometry={beamGeometry}>
+        <lineBasicMaterial color="#38bdf8" transparent opacity={0.26} />
+      </lineSegments>
+
+      {/* Selected Satellite Ground-Track Orbit Arc */}
+      {selectedTrackGeometry && (
+        <lineLoop geometry={selectedTrackGeometry}>
+          <lineBasicMaterial color="#f5d77f" transparent opacity={0.85} />
+        </lineLoop>
+      )}
+
+      {spaceLocations.map((loc) => {
+        const orbitType = loc.spaceTelemetry?.orbitType;
+        const isLiveSat = loc.id.startsWith("sat-");
+        const radius =
+          orbitType === "LEO"
+            ? isLiveSat ? 1.16 : 1.21
+            : orbitType === "MEO"
+              ? 1.26
+              : orbitType === "Lunar"
+                ? 1.44
+                : 1.35;
+        const pos = latLngToVector3(loc.lat, loc.lng, radius);
+        const isSelected = selectedId === loc.id;
+        const isStarlink = loc.owner === "SpaceX Starlink";
+        const shortLabel = isLiveSat
+          ? loc.name.split(" ")[0].slice(0, 8)
+          : loc.spaceTelemetry?.orbitType || "ORB";
+
+        if (isStarlink) {
+          return (
+            <mesh
+              key={loc.id}
+              position={pos}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(loc);
+              }}
+            >
+              <sphereGeometry args={[isSelected ? 0.016 : 0.011, 8, 8]} />
+              <meshBasicMaterial
+                color={isSelected ? "#f5d77f" : "#38bdf8"}
+                transparent
+                opacity={isSelected ? 1 : 0.85}
+              />
+            </mesh>
+          );
+        }
+
+        // Only flagship stations (ISS, Hubble, Tiangong, Sentinel-2A, SBSP) get Html badges to keep 60 FPS
+        const showHtmlBadge =
+          isSelected ||
+          loc.id === "sat-25544" ||
+          loc.id === "sat-20580" ||
+          loc.id === "sat-48274" ||
+          loc.id === "sat-40697" ||
+          !isLiveSat;
+
+        if (!showHtmlBadge) {
+          return (
+            <mesh
+              key={loc.id}
+              position={pos}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(loc);
+              }}
+            >
+              <sphereGeometry args={[0.014, 8, 8]} />
+              <meshBasicMaterial color="#34d399" transparent opacity={0.9} />
+            </mesh>
+          );
+        }
+
+        return (
+          <group key={loc.id} position={pos}>
+            <Html center zIndexRange={[110, 0]}>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelect(loc);
+                }}
+                title={`${loc.name} (${loc.capacity})`}
+                className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-mono font-bold shadow-lg transition-transform hover:scale-110 cursor-pointer whitespace-nowrap ${
+                  isSelected
+                    ? "border-[#f5d77f] bg-[#131622] text-[#f5d77f] scale-110"
+                    : isLiveSat
+                      ? "border-emerald-400/70 bg-[#07080e]/90 text-emerald-300"
+                      : "border-cyan-400/70 bg-[#07080e]/90 text-cyan-300"
+                }`}
+              >
+                {isLiveSat && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                )}
+                <Orbit className="w-2.5 h-2.5 shrink-0" />
+                <span>{shortLabel}</span>
+              </button>
+            </Html>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/* ── Preload Earth Textures ───────────────────────────────────────────── */
 try {
   useTexture.preload("/textures/earth-blue-marble.jpg");
+  useTexture.preload("/textures/earth-night.jpg");
+  useTexture.preload("/textures/earth-topology.png");
 } catch {}
 
 /* ── Fallback Globe while Texture Loads (Deep Obsidian Sapphire) ──────── */
@@ -223,11 +443,13 @@ function NASAEarthGlobe({
   selectedId,
   onSelectAsset,
   settings,
+  liveEarthEnabled = false,
 }: {
   locations: HotspotLocation[];
   activeFilter: string;
   selectedId: string | null;
   onSelectAsset: (loc: HotspotLocation | null) => void;
+  liveEarthEnabled?: boolean;
   settings?: {
     quality: "ultra" | "high" | "performance";
     autoRotate: boolean;
@@ -237,18 +459,68 @@ function NASAEarthGlobe({
 }) {
   const earthGroupRef = useRef<THREE.Group>(null!);
   const isMobile = useIsMobile();
+  const { camera } = useThree();
+  const focusTargetRef = useRef<{ localDir: THREE.Vector3; dist: number } | null>(null);
+  const pauseAutoRotateUntilRef = useRef<number>(0);
 
   // Suspense-powered reliable texture loader
-  const earthTexture = useTexture("/textures/earth-blue-marble.jpg");
-  earthTexture.colorSpace = THREE.SRGBColorSpace;
+  const [earthTexture, nightTexture, topoTexture] = useTexture(
+    [
+      "/textures/earth-blue-marble.jpg",
+      "/textures/earth-night.jpg",
+      "/textures/earth-topology.png",
+    ],
+    (loaded) => {
+      if (Array.isArray(loaded)) {
+        loaded.slice(0, 2).forEach((tex) => {
+          tex.colorSpace = THREE.SRGBColorSpace;
+        });
+      }
+    }
+  );
+
+  // Real-time UTC solar longitude for Live Earth mode
+  const sunPosition = useMemo<[number, number, number]>(() => {
+    const now = new Date();
+    const utcHours = now.getUTCHours() + now.getUTCMinutes() / 60;
+    const sunLngDeg = (12 - utcHours) * 15;
+    const v = latLngToVector3(0, sunLngDeg, 6);
+    return [v.x, 1.2, v.z];
+  }, []);
 
   const autoRotateEnabled = settings ? settings.autoRotate : true;
   const showAtmosphereEnabled = settings ? settings.showAtmosphere : true;
   const quality = settings ? settings.quality : "high";
 
-  useFrame((state) => {
-    if (earthGroupRef.current && autoRotateEnabled) {
-      earthGroupRef.current.rotation.y = state.clock.getElapsedTime() * 0.012;
+  useEffect(() => {
+    const handleFocusAsset = (e: Event) => {
+      const custom = e as CustomEvent<HotspotLocation>;
+      const asset = custom.detail;
+      if (!asset || typeof asset.lat !== "number" || typeof asset.lng !== "number") return;
+      const localDir = latLngToVector3(asset.lat, asset.lng, 1).normalize();
+      const dist = asset.category === "space_energy" ? 2.15 : 1.62;
+      focusTargetRef.current = { localDir, dist };
+      pauseAutoRotateUntilRef.current = performance.now() + 7000;
+    };
+    window.addEventListener("dona:focus-asset", handleFocusAsset);
+    return () => window.removeEventListener("dona:focus-asset", handleFocusAsset);
+  }, []);
+
+  useFrame((_state, delta) => {
+    if (earthGroupRef.current && autoRotateEnabled && performance.now() > pauseAutoRotateUntilRef.current) {
+      earthGroupRef.current.rotation.y += Math.min(delta, 0.05) * 0.012;
+    }
+
+    if (focusTargetRef.current && earthGroupRef.current) {
+      const worldDir = focusTargetRef.current.localDir
+        .clone()
+        .applyAxisAngle(Y_AXIS, earthGroupRef.current.rotation.y);
+      const targetPos = worldDir.multiplyScalar(focusTargetRef.current.dist);
+      camera.position.lerp(targetPos, 0.09);
+      camera.lookAt(0, 0, 0);
+      if (camera.position.distanceTo(targetPos) < 0.018) {
+        focusTargetRef.current = null;
+      }
     }
   });
 
@@ -257,15 +529,33 @@ function NASAEarthGlobe({
     return locations.filter((l) => l.category === activeFilter);
   }, [locations, activeFilter]);
 
-  // Featured pins for interactive inspection (clean limit on mobile for compositor performance)
+  const spaceLocations = useMemo(
+    () => filtered.filter((l) => l.category === "space_energy"),
+    [filtered]
+  );
+
+  // Featured pins distributed geographically so Turkey/one region never stacks 30 pins
   const featuredLocations = useMemo(() => {
-    const selectedLoc = locations.find((l) => l.id === selectedId);
-    const topList = filtered.slice(0, isMobile ? 8 : 35);
+    const earthOnly = filtered.filter((l) => l.category !== "space_energy");
+    const selectedLoc = earthOnly.find((l) => l.id === selectedId);
+    const maxPins = isMobile ? 6 : 16;
+    const countryCounts = new Map<string, number>();
+    const topList: HotspotLocation[] = [];
+
+    for (const loc of earthOnly) {
+      const cKey = loc.country.split("(")[0].trim();
+      const count = countryCounts.get(cKey) || 0;
+      if (count >= 2) continue;
+      countryCounts.set(cKey, count + 1);
+      topList.push(loc);
+      if (topList.length >= maxPins) break;
+    }
+
     if (selectedLoc && !topList.some((l) => l.id === selectedLoc.id)) {
       return [...topList, selectedLoc];
     }
     return topList;
-  }, [filtered, locations, selectedId, isMobile]);
+  }, [filtered, selectedId, isMobile]);
 
   const meshSegments = useMemo(() => {
     if (quality === "ultra") return isMobile ? 64 : 128;
@@ -275,12 +565,23 @@ function NASAEarthGlobe({
 
   return (
     <group ref={earthGroupRef}>
-      {/* 3D Earth Mesh with Photorealistic NASA Blue Marble */}
+      {/* Real-Time UTC Solar Light when Live Earth is active */}
+      {liveEarthEnabled && (
+        <directionalLight position={sunPosition} intensity={1.8} color="#fff7ed" />
+      )}
+
+      {/* 3D Earth Mesh — Blue Marble or Live Earth (Real-Time UTC Sun + NASA Night Grid Lights + Topology) */}
       <mesh>
         <sphereGeometry args={[1, meshSegments, meshSegments]} />
         <meshStandardMaterial
+          key={liveEarthEnabled ? "live-earth-mat" : "blue-marble-mat"}
           map={earthTexture}
-          roughness={0.55}
+          bumpMap={liveEarthEnabled ? topoTexture : undefined}
+          bumpScale={liveEarthEnabled ? 0.018 : 0}
+          emissiveMap={liveEarthEnabled ? nightTexture : undefined}
+          emissive={liveEarthEnabled ? new THREE.Color("#fbbf24") : new THREE.Color("#000000")}
+          emissiveIntensity={liveEarthEnabled ? 1.35 : 0}
+          roughness={liveEarthEnabled ? 0.65 : 0.55}
           metalness={0.06}
         />
       </mesh>
@@ -300,8 +601,15 @@ function NASAEarthGlobe({
         </mesh>
       )}
 
-      {/* 3,160+ Points Point Cloud */}
+      {/* 3,160+ Points InstancedMesh */}
       <InfrastructurePointCloud locations={filtered} />
+
+      {/* Space / Orbital AI Energy Layer */}
+      <OrbitalSpaceEnergyLayer
+        spaceLocations={spaceLocations}
+        selectedId={selectedId}
+        onSelect={onSelectAsset}
+      />
 
       {/* Featured Interactive Pins */}
       {featuredLocations.map((loc) => (
@@ -313,6 +621,22 @@ function NASAEarthGlobe({
           onSelect={onSelectAsset}
         />
       ))}
+
+      {/* Glowing Target Reticle on Selected Asset */}
+      {selectedId && (() => {
+        const sel = locations.find((l) => l.id === selectedId);
+        if (!sel || typeof sel.lat !== "number" || typeof sel.lng !== "number") return null;
+        const r = sel.category === "space_energy"
+          ? (sel.spaceTelemetry?.orbitType === "LEO" ? 1.22 : sel.spaceTelemetry?.orbitType === "Lunar" ? 1.42 : 1.34)
+          : 1.016;
+        const p = latLngToVector3(sel.lat, sel.lng, r);
+        return (
+          <mesh position={p}>
+            <sphereGeometry args={[0.024, 16, 16]} />
+            <meshBasicMaterial color="#f5d77f" transparent opacity={0.75} />
+          </mesh>
+        );
+      })()}
     </group>
   );
 }
@@ -357,12 +681,12 @@ function HotspotMarker({
       return;
     }
     groupRef.current.visible = true;
-
-    // Zoom-in shrinking to prevent overlap
-    const dist = camera.position.distanceTo(worldPos);
-    const dynamicScale = THREE.MathUtils.clamp((dist - 1.2) * 0.18 + 0.16, 0.20, 0.65);
-    groupRef.current.scale.setScalar(dynamicScale);
   });
+
+  const stemGeo = useMemo(
+    () => new THREE.BufferGeometry().setFromPoints(UNIT_RING_POINTS),
+    []
+  );
 
   if (activeFilter !== "all" && location.category !== activeFilter) {
     return null;
@@ -389,25 +713,17 @@ function HotspotMarker({
 
   return (
     <group ref={groupRef} position={position}>
-      {/* Surface Laser Beam */}
-      <line>
-        <bufferGeometry
-          attach="geometry"
-          {...new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(0, 0, 0),
-            new THREE.Vector3(0, 0, 0.035),
-          ])}
-        />
+      {/* Surface Laser Beam (Memoized Geometry) */}
+      <lineSegments geometry={stemGeo}>
         <lineBasicMaterial
-          attach="material"
           color={isWater ? "#00f0ff" : "#f59e0b"}
           transparent
           opacity={0.5}
         />
-      </line>
+      </lineSegments>
 
-      {/* Floating Micro HTML Pin */}
-      <Html sprite transform distanceFactor={2.2} zIndexRange={[100, 0]} center>
+      {/* Floating Micro HTML Pin — fixed crisp 20px size */}
+      <Html center zIndexRange={[100, 0]}>
         <div
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
@@ -415,9 +731,9 @@ function HotspotMarker({
         >
           {/* Tooltip on Hover */}
           {hovered && !isSelected && (
-            <div className="absolute bottom-full mb-1.5 px-3 py-1 rounded-xl border border-[#faebd7]/30 bg-[#090a0f]/95 backdrop-blur-xl text-white shadow-2xl pointer-events-none flex items-center gap-2 whitespace-nowrap z-50 text-[11px] font-bold">
-              <span className="truncate max-w-[160px] text-[#fcf8ee]">{location.name}</span>
-              <span className="text-cyan-400 font-mono text-[9.5px]">({location.capacity})</span>
+            <div className="absolute bottom-full mb-1.5 px-2.5 py-1 rounded-lg border border-[#d4af37]/40 bg-[#07080e]/95 backdrop-blur-md text-white shadow-xl pointer-events-none flex items-center gap-1.5 whitespace-nowrap z-50 text-[11px] font-medium">
+              <span className="truncate max-w-[150px] text-[#f5f2eb]">{location.name}</span>
+              <span className="text-[#f5d77f] font-mono text-[10px]">({location.capacity})</span>
             </div>
           )}
 
@@ -426,15 +742,15 @@ function HotspotMarker({
               e.stopPropagation();
               onSelect(isSelected ? null : location);
             }}
-            className={`cursor-pointer transition-all duration-200 flex h-4 w-4 items-center justify-center rounded-full shadow-xl border backdrop-blur-md ${colorTheme} ${
+            className={`cursor-pointer transition-transform duration-150 flex h-5 w-5 items-center justify-center rounded-full shadow-lg border ${colorTheme} ${
               isSelected
-                ? "ring-2 ring-cyan-400 scale-125 z-50 opacity-100 bg-cyan-600 text-white"
+                ? "ring-2 ring-[#f5d77f] scale-125 z-50 opacity-100"
                 : hovered
-                ? "scale-120 opacity-100 ring-1 ring-white/60"
-                : "opacity-85 hover:opacity-100"
+                ? "scale-115 opacity-100 ring-1 ring-white/60"
+                : "opacity-90 hover:opacity-100"
             }`}
           >
-            <IconComponent className="h-2 w-2" />
+            <IconComponent className="h-2.5 w-2.5" />
           </button>
         </div>
       </Html>
@@ -449,31 +765,36 @@ function StarField() {
     const count = 5000;
     const p = new Float32Array(count * 3);
     const c = new Float32Array(count * 3);
+    // Deterministic PRNG for pure render-safe starfield
+    const prng = (seed: number) => {
+      const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+      return x - Math.floor(x);
+    };
 
     for (let i = 0; i < count; i++) {
+      const r1 = prng(i * 4 + 1);
+      const r2 = prng(i * 4 + 2);
+      const r3 = prng(i * 4 + 3);
+      const r4 = prng(i * 4 + 4);
       if (i < 3000) {
-        // Wide celestial background plane covering the entire camera frustum including far-left sidebar
-        p[i * 3]     = (Math.random() - 0.5) * 36; // -18 to +18 covers full wide screen
-        p[i * 3 + 1] = (Math.random() - 0.5) * 24; // -12 to +12
-        p[i * 3 + 2] = -3 - Math.random() * 25;    // behind earth
+        p[i * 3]     = (r1 - 0.5) * 36;
+        p[i * 3 + 1] = (r2 - 0.5) * 24;
+        p[i * 3 + 2] = -3 - r3 * 25;
       } else {
-        // Spherical surrounding cosmos
-        const r = 8 + Math.random() * 32;
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(Math.random() * 2 - 1);
+        const r = 8 + r1 * 32;
+        const theta = r2 * Math.PI * 2;
+        const phi = Math.acos(r3 * 2 - 1);
         p[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
         p[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
         p[i * 3 + 2] = r * Math.cos(phi);
       }
 
-      // Star Color Palette: Pure Diamond White (75%), Golden Supernova (18%), Celestial Cyan (7%)
-      const rand = Math.random();
-      if (rand < 0.75) {
-        c[i * 3] = 1.0; c[i * 3 + 1] = 1.0; c[i * 3 + 2] = 1.0; // Pure brilliant white
-      } else if (rand < 0.93) {
-        c[i * 3] = 1.0; c[i * 3 + 1] = 0.88; c[i * 3 + 2] = 0.45; // Golden Supernova
+      if (r4 < 0.75) {
+        c[i * 3] = 1.0; c[i * 3 + 1] = 1.0; c[i * 3 + 2] = 1.0;
+      } else if (r4 < 0.93) {
+        c[i * 3] = 1.0; c[i * 3 + 1] = 0.88; c[i * 3 + 2] = 0.45;
       } else {
-        c[i * 3] = 0.65; c[i * 3 + 1] = 0.92; c[i * 3 + 2] = 1.0; // Celestial Cyan
+        c[i * 3] = 0.65; c[i * 3 + 1] = 0.92; c[i * 3 + 2] = 1.0;
       }
     }
     return [p, c];
@@ -509,13 +830,14 @@ export function GlobeCanvas({
   activeFilter = "all",
   selectedAsset,
   onSelectAsset,
-  lang = "tr",
+  liveEarthEnabled = false,
 }: {
   locations?: HotspotLocation[];
   activeFilter?: string;
   selectedAsset?: HotspotLocation | null;
   onSelectAsset?: (location: HotspotLocation | null) => void;
   lang?: "tr" | "en";
+  liveEarthEnabled?: boolean;
 }) {
   const isMobile = useIsMobile();
 
@@ -535,9 +857,10 @@ export function GlobeCanvas({
   });
 
   useEffect(() => {
-    const handleSettingsChange = (e: any) => {
-      if (e.detail) {
-        setGlobeSettings(e.detail);
+    const handleSettingsChange = (e: Event) => {
+      const custom = e as CustomEvent;
+      if (custom.detail) {
+        setGlobeSettings(custom.detail);
       }
     };
     window.addEventListener("dona:settings-change", handleSettingsChange);
@@ -582,6 +905,7 @@ export function GlobeCanvas({
             selectedId={selectedAsset ? selectedAsset.id : null}
             onSelectAsset={onSelectAsset || (() => {})}
             settings={globeSettings}
+            liveEarthEnabled={liveEarthEnabled}
           />
         </React.Suspense>
         

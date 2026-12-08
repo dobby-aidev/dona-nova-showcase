@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X, Settings, Database, Cpu, RotateCw, Sparkles,
@@ -33,18 +33,15 @@ const GOLD_BORDER = "var(--gold-border)";
 const GOLD_DIM = "var(--gold-dim)";
 
 export function SettingsModal({ isOpen, onClose, lang }: SettingsModalProps) {
-  const [settings, setSettings] = useState<RadarSettings>(DEFAULT_SETTINGS);
-
-  // Load from localStorage on open
-  useEffect(() => {
-    if (!isOpen) return;
-    try {
-      const saved = localStorage.getItem("dona_radar_settings");
-      if (saved) {
-        setSettings(JSON.parse(saved));
-      }
-    } catch {}
-  }, [isOpen]);
+  const [settings, setSettings] = useState<RadarSettings>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("dona_radar_settings");
+        if (saved) return JSON.parse(saved) as RadarSettings;
+      } catch {}
+    }
+    return DEFAULT_SETTINGS;
+  });
 
   const updateSetting = <K extends keyof RadarSettings>(key: K, value: RadarSettings[K]) => {
     const updated = { ...settings, [key]: value };
@@ -233,7 +230,7 @@ export function SettingsModal({ isOpen, onClose, lang }: SettingsModalProps) {
                   return (
                     <button
                       key={item.id}
-                      onClick={() => updateSetting("quality", item.id as any)}
+                      onClick={() => updateSetting("quality", item.id as RadarSettings["quality"])}
                       style={{
                         height: 26,
                         borderRadius: 6,

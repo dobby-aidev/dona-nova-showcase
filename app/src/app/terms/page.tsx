@@ -1,29 +1,17 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Scale, CheckCircle2, Mail } from "lucide-react";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { DocNavTabs } from "@/components/layout/DocNavTabs";
 import { CosmicBackground } from "@/components/layout/CosmicBackground";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useDonaLang } from "@/hooks/useDonaLang";
 
 export default function TermsPage() {
-  const [lang, setLang] = useState<"tr" | "en">("tr");
+  const [lang, setLang] = useDonaLang();
   const isMobile = useIsMobile();
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("dona_lang");
-      if (stored === "tr" || stored === "en") setLang(stored);
-    } catch {}
-
-    const handleLangChange = (e: any) => {
-      if (e.detail === "tr" || e.detail === "en") setLang(e.detail);
-    };
-    window.addEventListener("dona:lang-change", handleLangChange);
-    return () => window.removeEventListener("dona:lang-change", handleLangChange);
-  }, []);
 
   return (
     <div style={{
@@ -119,8 +107,8 @@ export default function TermsPage() {
               padding: isMobile ? "0 6px" : "0",
             }}>
               {lang === "tr"
-                ? "DONA NOVA, küresel enerji santralleri ve kritik altyapı verilerini insanlığın şeffaf erişimine sunmak amacıyla MIT Lisansı altında geliştirilen bir açık istihbarat platformudur."
-                : "DONA NOVA is an open intelligence platform developed under the MIT License to make global power plants and critical infrastructure telemetry transparently accessible to humanity."}
+                ? "DONA NOVA; küresel enerji santralleri, AI veri merkezleri, canlı uydu (ISS / SpaceX Starlink) ve uzay enerji modellerini insanlığın şeffaf erişimine sunmak amacıyla MIT Lisansı altında geliştirilen açık istihbarat platformudur. Yörünge, SBSP ve su stresi hesaplamaları bilgilendirme amaçlı açık mühendislik tahminleridir."
+                : "DONA NOVA is an open intelligence platform under the MIT License providing transparent access to global power plants, AI datacenters, live satellites (ISS / SpaceX Starlink), and space energy models. Orbital, SBSP, and water-stress calculations are informational open engineering estimates."}
             </p>
 
             <div style={{

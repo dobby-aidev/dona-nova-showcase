@@ -1,29 +1,17 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { ShieldCheck, Mail } from "lucide-react";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { DocNavTabs } from "@/components/layout/DocNavTabs";
 import { CosmicBackground } from "@/components/layout/CosmicBackground";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useDonaLang } from "@/hooks/useDonaLang";
 
 export default function PrivacyPage() {
-  const [lang, setLang] = useState<"tr" | "en">("tr");
+  const [lang, setLang] = useDonaLang();
   const isMobile = useIsMobile();
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("dona_lang");
-      if (stored === "tr" || stored === "en") setLang(stored);
-    } catch {}
-
-    const handleLangChange = (e: any) => {
-      if (e.detail === "tr" || e.detail === "en") setLang(e.detail);
-    };
-    window.addEventListener("dona:lang-change", handleLangChange);
-    return () => window.removeEventListener("dona:lang-change", handleLangChange);
-  }, []);
 
   return (
     <div style={{
@@ -119,8 +107,8 @@ export default function PrivacyPage() {
               padding: isMobile ? "0 6px" : "0",
             }}>
               {lang === "tr"
-                ? "DONA NOVA, sıfır-telemetri ve sıfır-kişisel veri toplama prensibiyle inşa edilmiştir. Kullanıcıların dijital ayak izi asla saklanmaz veya üçüncü taraflarla paylaşılmaz."
-                : "DONA NOVA is built on a strict zero-telemetry and zero-personal-data collection architecture. User digital footprints are never stored or shared with third parties."}
+                ? "DONA NOVA, sıfır-telemetri ve sıfır-kişisel veri toplama prensibiyle inşa edilmiştir. Nova AI enerji asistanı dahil tüm analizler tarayıcıda/yerel açık motorda çalışır; harici LLM API'ye sorgu gönderilmez ve dijital ayak iziniz asla saklanmaz."
+                : "DONA NOVA is built on a strict zero-telemetry and zero-personal-data collection architecture. All analysis, including Nova AI, runs locally on an open engine with zero external LLM API calls and zero stored user footprints."}
             </p>
 
             <div style={{

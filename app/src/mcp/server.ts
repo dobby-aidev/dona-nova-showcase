@@ -3,6 +3,13 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import fs from "fs/promises";
 import path from "path";
+import {
+  computeGlobalEnergyBalance,
+  detectGridAnomalies,
+  evaluateOrbitalVsTerrestrial,
+  getSpaceEnergyNodes,
+} from "../lib/energy/energy-manager";
+import type { InfrastructureAsset } from "../types/infrastructure";
 
 // Define the Facility type based on our JSON structure
 export interface Facility {
@@ -265,6 +272,48 @@ server.tool(
           }, null, 2)
         }
       ]
+    };
+  }
+);
+
+// ── Tool 6: Analyze Earth & Space AI Energy Balance ─────────────────────
+server.tool(
+  "analyze_ai_energy_balance",
+  "Analyze Earth baseload vs AI datacenter power demand, cooling water stress anomalies, and Space/Orbital SBSP vs Terrestrial trade-offs.",
+  {
+    country: z.string().optional().describe("Optional country filter (e.g. 'Türkiye', 'United States')."),
+    demandMW: z.number().optional().default(250).describe("Target AI cluster power demand in MW for orbital vs terrestrial comparison."),
+    includeSpace: z.boolean().optional().default(true).describe("Include orbital/space AI energy nodes in balance.")
+  },
+  async ({ country, demandMW, includeSpace }) => {
+    const facilities = (await loadFacilities()) as unknown as InfrastructureAsset[];
+    let scoped = facilities;
+    if (country) {
+      const c = country.toLowerCase();
+      scoped = scoped.filter((f) => f.country.toLowerCase().includes(c));
+    }
+    const assets = includeSpace ? [...scoped, ...getSpaceEnergyNodes()] : scoped;
+    const balance = computeGlobalEnergyBalance(assets);
+    const anomalies = detectGridAnomalies(assets);
+    const orbitalComparison = evaluateOrbitalVsTerrestrial(demandMW || 250);
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            {
+              scope: country || "Global",
+              balance,
+              anomaliesCount: anomalies.length,
+              anomalies: anomalies.slice(0, 5),
+              orbitalComparison,
+            },
+            null,
+            2
+          ),
+        },
+      ],
     };
   }
 );

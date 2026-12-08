@@ -78,29 +78,25 @@ function MetricRow({
 }
 
 export function AssetDetailPanel({ asset, onClose, lang = "tr" }: AssetDetailPanelProps) {
-  const [saved, setSaved] = useState(false);
+  const [savedNames, setSavedNames] = useState<string[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        return JSON.parse(localStorage.getItem("dona_saved_assets") || "[]") as string[];
+      } catch {}
+    }
+    return [];
+  });
+  const saved = Boolean(asset && savedNames.includes(asset.name));
   const [copied, setCopied] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [satViewOpen, setSatViewOpen] = useState(false);
+  const mounted = typeof window !== "undefined";
   const isMobile = useIsMobile();
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Check saved state from localStorage
-  useEffect(() => {
-    if (!asset) return;
-    try {
-      const savedList = JSON.parse(localStorage.getItem("dona_saved_assets") || "[]");
-      setSaved(savedList.includes(asset.name));
-    } catch {}
-  }, [asset]);
 
   const toggleSave = () => {
     if (!asset) return;
     try {
-      const savedList = JSON.parse(localStorage.getItem("dona_saved_assets") || "[]");
+      const savedList = JSON.parse(localStorage.getItem("dona_saved_assets") || "[]") as string[];
       let nextList: string[];
       if (saved) {
         nextList = savedList.filter((n: string) => n !== asset.name);
@@ -108,9 +104,11 @@ export function AssetDetailPanel({ asset, onClose, lang = "tr" }: AssetDetailPan
         nextList = [...savedList, asset.name];
       }
       localStorage.setItem("dona_saved_assets", JSON.stringify(nextList));
-      setSaved(!saved);
+      setSavedNames(nextList);
     } catch {
-      setSaved(!saved);
+      setSavedNames((prev) =>
+        saved ? prev.filter((n) => n !== asset.name) : [...prev, asset.name]
+      );
     }
   };
 
@@ -500,6 +498,91 @@ export function AssetDetailPanel({ asset, onClose, lang = "tr" }: AssetDetailPan
                   <circle cx="300" cy="8" r="3.5" fill="#f5d77f" />
                 </svg>
               </div>
+
+              {/* In-App Real Satellite Preview (Esri World Imagery — Zero API Key) */}
+              {asset.category !== "space_energy" && typeof asset.lat === "number" && typeof asset.lng === "number" && (
+                <div style={{ marginTop: 4 }}>
+                  <button
+                    type="button"
+                    onClick={() => setSatViewOpen((v) => !v)}
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "7px 10px",
+                      borderRadius: 8,
+                      border: "1px solid var(--gold-border)",
+                      background: satViewOpen ? "rgba(212,175,55,0.14)" : "rgba(212,175,55,0.04)",
+                      color: "var(--gold-bright)",
+                      fontFamily: "var(--font-mono)",
+                      fontSize: "0.64rem",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <span>🛰️ {lang === "tr" ? "Uygulama İçi Uydu Görünümü" : "In-App Satellite Preview"}</span>
+                    <span>{satViewOpen ? "▲" : "▼"}</span>
+                  </button>
+
+                  {satViewOpen && (() => {
+                    const zoom = 15;
+                    const n = Math.pow(2, zoom);
+                    const tileX = Math.floor(((asset.lng + 180) / 360) * n);
+                    const latRad = (asset.lat * Math.PI) / 180;
+                    const tileY = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
+                    const tileUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${tileY}/${tileX}`;
+                    return (
+                      <div
+                        style={{
+                          position: "relative",
+                          marginTop: 8,
+                          height: 150,
+                          borderRadius: 10,
+                          overflow: "hidden",
+                          border: "1px solid var(--gold-border)",
+                          background: "#07080e",
+                        }}
+                      >
+                        <img
+                          src={tileUrl}
+                          alt={`${asset.name} satellite`}
+                          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                        />
+                        <div
+                          style={{
+                            position: "absolute",
+                            left: "50%",
+                            top: "50%",
+                            transform: "translate(-50%, -50%)",
+                            width: 18,
+                            height: 18,
+                            borderRadius: "50%",
+                            border: "2px solid #f5d77f",
+                            boxShadow: "0 0 10px rgba(245,215,127,0.9)",
+                            pointerEvents: "none",
+                          }}
+                        />
+                        <span
+                          style={{
+                            position: "absolute",
+                            bottom: 6,
+                            left: 8,
+                            padding: "2px 6px",
+                            borderRadius: 4,
+                            background: "rgba(7,8,14,0.82)",
+                            fontFamily: "var(--font-mono)",
+                            fontSize: "0.56rem",
+                            color: "var(--gold-bright)",
+                          }}
+                        >
+                          Esri World Imagery · Z15 ({asset.lat.toFixed(3)}, {asset.lng.toFixed(3)})
+                        </span>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
 
               {/* Tags & Graph Links */}
               <div>

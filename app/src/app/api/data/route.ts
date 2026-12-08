@@ -17,6 +17,13 @@ import { fetchEntsoeTotalLoad, fetchEntsoeGenerationMix, ENTSOE_AREAS } from "@/
 import { fetchEiaHourlyDemand, EIA_REGIONS } from "@/lib/data-sources/eia-client";
 import { fetchCarbonIntensity, fetchPowerBreakdown, powerBreakdownToGridData } from "@/lib/data-sources/electricity-maps-client";
 import { fetchGlobalPowerPlants, getCountryCapacitySummary, getGlobalFuelMix } from "@/lib/data-sources/power-plants";
+import {
+  computeGlobalEnergyBalance,
+  detectGridAnomalies,
+  evaluateOrbitalVsTerrestrial,
+  getSpaceEnergyNodes,
+} from "@/lib/energy/energy-manager";
+import { fetchLiveSatellites } from "@/lib/data-sources/satellites";
 import type { EnergySubtype } from "@/types/infrastructure";
 
 // ─── Route Handler ────────────────────────────────────────────────────────────
@@ -132,6 +139,62 @@ export async function GET(req: NextRequest) {
         });
       }
 
+      // ── Uzay & Yörünge AI Enerji Düğümleri ──
+      case "space-nodes": {
+        const nodes = getSpaceEnergyNodes();
+        return NextResponse.json({
+          data: nodes,
+          meta: {
+            source: "esa_sbsp",
+            fetchedAt: new Date().toISOString(),
+            count: nodes.length,
+          },
+        });
+      }
+
+      // ── Canlı Aktif Uydular (ISS + CelesTrak / Keplerian) ──
+      case "satellites": {
+        const satellites = await fetchLiveSatellites();
+        return NextResponse.json({
+          data: satellites,
+          meta: {
+            source: "nasa_power",
+            fetchedAt: new Date().toISOString(),
+            count: satellites.length,
+          },
+        });
+      }
+
+      // ── Dünya + Uzay AI Enerji Dengesi & Anomali Analizi ──
+      case "energy-balance": {
+        const demandMW = Math.max(1, parseInt(searchParams.get("demandMW") ?? "250") || 250);
+        const country = searchParams.get("country")?.toUpperCase();
+        const plants = await fetchGlobalPowerPlants({
+          countryCode: country,
+          limit: 2000,
+        });
+        const spaceNodes = getSpaceEnergyNodes();
+        const combined = [...plants, ...spaceNodes];
+
+        const balance = computeGlobalEnergyBalance(combined);
+        const anomalies = detectGridAnomalies(combined);
+        const orbitalComparison = evaluateOrbitalVsTerrestrial(demandMW);
+
+        return NextResponse.json({
+          data: {
+            balance,
+            anomalies,
+            orbitalComparison,
+            spaceNodesCount: spaceNodes.length,
+          },
+          meta: {
+            source: "esa_sbsp",
+            fetchedAt: new Date().toISOString(),
+            cacheHit: false,
+          },
+        });
+      }
+
       // ── API Bağlantı Testi ──
       case "test": {
         const { testEiaConnection } = await import("@/lib/data-sources/eia-client");
@@ -158,12 +221,14 @@ export async function GET(req: NextRequest) {
         return NextResponse.json(
           {
             error: "Geçersiz type parametresi",
-            validTypes: ["grid", "carbon", "plants", "stats", "test"],
+            validTypes: ["grid", "carbon", "plants", "stats", "space-nodes", "satellites", "energy-balance", "test"],
             examples: [
               "/api/data?type=grid&region=DE",
               "/api/data?type=carbon&zone=TR",
               "/api/data?type=plants&country=TR&minMW=100",
               "/api/data?type=stats",
+              "/api/data?type=space-nodes",
+              "/api/data?type=energy-balance&demandMW=250",
               "/api/data?type=test",
             ],
           },

@@ -7,46 +7,20 @@ import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import ExplorePage from "@/features/explore/ExplorePage";
 import { SettingsModal } from "@/components/ui/SettingsModal";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useDonaLang } from "@/hooks/useDonaLang";
 
 export default function Home() {
-  const [lang, setLang] = useState<"tr" | "en">("tr");
-  const [activeNav, setActiveNav] = useState("explore");
-  const isMobile = useIsMobile();
-
-  React.useEffect(() => {
-    try {
-      const stored = localStorage.getItem("dona_lang");
-      if (stored === "tr" || stored === "en") {
-        setLang(stored);
-      }
-    } catch {}
-
+  const [lang, setLang] = useDonaLang();
+  const [activeNav, setActiveNav] = useState<string>(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
-      const navParam = params.get("nav");
-      if (navParam) {
-        setActiveNav(navParam);
-      }
+      return params.get("nav") || "explore";
     }
+    return "explore";
+  });
+  const isMobile = useIsMobile();
 
-    const handleLangChange = (e: any) => {
-      if (e.detail === "tr" || e.detail === "en") {
-        setLang(e.detail);
-      }
-    };
-    window.addEventListener("dona:lang-change", handleLangChange);
-    return () => window.removeEventListener("dona:lang-change", handleLangChange);
-  }, []);
-
-  const handleSetLang = (l: "tr" | "en") => {
-    setLang(l);
-    try {
-      localStorage.setItem("dona_lang", l);
-    } catch {}
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("dona:lang-change", { detail: l }));
-    }
-  };
+  const handleSetLang = setLang;
 
   return (
     <>
